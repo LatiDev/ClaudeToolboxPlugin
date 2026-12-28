@@ -1,0 +1,33 @@
+name: Export zip
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Only tracked files are zipped; CI config is left out.
+      - name: Build zip
+        run: git archive --format=zip --output="ClaudeToolBox-${GITHUB_REF_NAME//\//-}.zip" HEAD . ':!.github'
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          path: ClaudeToolBox-*.zip
+          archive: false
+          if-no-files-found: error
+
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" ClaudeToolBox-*.zip --generate-notes
